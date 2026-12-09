@@ -1,7 +1,0 @@
-{ ... }:
-{
-  imports = [
-    ./observability
-    ./afilmory
-  ];
-}

@@ -12,7 +12,7 @@
 #                                   --traces---> VictoriaTraces ---+
 #   node exporter <--scrape--- VictoriaMetrics
 let
-  cfg = config.services.self-host.observability;
+  cfg = config.services.observability;
 
   # Internal topology. Deliberately NOT options: nothing outside this module
   # should depend on these loopback ports.
@@ -50,7 +50,7 @@ let
     });
 in
 {
-  options.services.self-host.observability = {
+  options.services.observability = {
     enable = lib.mkEnableOption "the self-hosted observability stack (Grafana, VictoriaMetrics, VictoriaLogs, VictoriaTraces, Vector)";
 
     dashboards = lib.mkOption {

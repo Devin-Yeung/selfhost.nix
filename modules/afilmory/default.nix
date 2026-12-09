@@ -5,10 +5,10 @@
   ...
 }:
 let
-  cfg = config.services.self-host.afilmory;
+  cfg = config.services.afilmory;
 in
 {
-  options.services.self-host.afilmory = {
+  options.services.afilmory = {
     enable = lib.mkEnableOption "Afilmory";
     package = lib.mkPackageOption pkgs "afilmory" {
       default = null;

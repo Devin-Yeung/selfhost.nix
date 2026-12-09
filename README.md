@@ -1,10 +1,10 @@
 # selfhost.nix
 
-NixOS modules for self-hosted services. Each feature is a NixOS option under `services.self-host.*` and is off until you enable it.
+Packages and NixOS modules for self-hosted services. Modules are off until you enable them.
 
 ## Usage
 
-Add the flake and import the default module:
+Add the flake and import the modules you need:
 
 ```nix
 {
@@ -14,7 +14,8 @@ Add the flake and import the default module:
     nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
-        selfhost.nixosModules.default
+        selfhost.nixosModules.observability
+        # selfhost.nixosModules.afilmory
         ./configuration.nix
       ];
     };
@@ -22,13 +23,15 @@ Add the flake and import the default module:
 }
 ```
 
+Import `selfhost.nixosModules.default` instead to include all modules. The Afilmory package is also available independently as `selfhost.packages.${system}.afilmory`.
+
 ## Example: observability
 
 Enable the stack (Grafana, VictoriaMetrics, VictoriaLogs, VictoriaTraces) in `configuration.nix`:
 
 ```nix
 {
-  services.self-host.observability = {
+  services.observability = {
     enable = true;
     dashboards = ./dashboards; # optional: a directory of Grafana dashboard JSON files
   };

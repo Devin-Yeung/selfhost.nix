@@ -7,8 +7,8 @@ pkgs.testers.runNixOSTest {
   name = "selfhost-smoke-observability";
 
   nodes.machine = {
-    imports = [ self.nixosModules.default ];
-    services.self-host.observability.enable = true;
+    imports = [ self.nixosModules.observability ];
+    services.observability.enable = true;
     virtualisation.memorySize = 2048;
   };
 
