@@ -25,6 +25,32 @@ Add the flake and import the modules you need:
 
 Import `selfhost.nixosModules.default` instead to include all modules. The Afilmory package is also available independently as `selfhost.packages.${system}.afilmory`.
 
+## Example: Afilmory
+
+Afilmory requires an existing PostgreSQL database and Redis instance.
+Provide their URLs and a persistent encryption key in a root-readable systemd environment file outside the Nix store:
+
+```text
+DATABASE_URL=postgresql://afilmory:password@localhost:5432/afilmory
+REDIS_URL=redis://localhost:6379/0
+CONFIG_ENCRYPTION_KEY=<64-character-hexadecimal-key>
+```
+
+Keep the encryption key stable across restarts and deployments.
+Enable the service with:
+
+```nix
+{
+  services.afilmory = {
+    enable = true;
+    environmentFile = "/run/secrets/afilmory.env";
+  };
+}
+```
+
+The service applies database migrations at startup and listens on `127.0.0.1:1841` by default.
+Set `services.afilmory.port` to change the port.
+
 ## Example: observability
 
 Enable the stack (Grafana, VictoriaMetrics, VictoriaLogs, VictoriaTraces) in `configuration.nix`:
