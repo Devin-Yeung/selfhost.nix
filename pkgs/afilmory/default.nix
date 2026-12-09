@@ -32,6 +32,8 @@ stdenv.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
+    # The isolated Nix sandbox makes SWC's cache ancestor checks unnecessarily strict.
+    export SWC_NATIVE_BINDING_CACHE_SKIP_SECURITY_CHECK=1
     pnpm --filter @afilmory/web build:serve
     pnpm --filter @afilmory/dashboard build
     pnpm --filter @afilmory/core build
