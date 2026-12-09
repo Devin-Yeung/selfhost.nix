@@ -9,7 +9,11 @@ jobs:
   smoke:
     # The VM test needs KVM, so this must be an x86_64 Linux runner.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [observability, afilmory]
     steps:
       - uses: actions/checkout@v4
 
@@ -23,4 +27,4 @@ jobs:
       - uses: DeterminateSystems/determinate-nix-action@v3
 
       - name: Run the smoke test in a NixOS VM
-        run: nix build '.#checks.x86_64-linux.smoke-observability' --print-build-logs
+        run: nix build '.#checks.x86_64-linux.smoke-${{ matrix.module }}' --print-build-logs

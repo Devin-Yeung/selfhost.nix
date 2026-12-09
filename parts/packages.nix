@@ -6,6 +6,6 @@
       pkgsWithPnpm = pkgs.extend pnpmOverlay;
     in
     {
-      packages.afilmory = pkgsWithPnpm.callPackage ../nix/afilmory { };
+      packages.afilmory = pkgsWithPnpm.callPackage ../pkgs/afilmory { };
     };
 }

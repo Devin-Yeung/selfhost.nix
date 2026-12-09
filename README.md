@@ -70,3 +70,13 @@ Then:
 - Open Grafana at `http://<host>:3000`.
 
 Ports are reachable only on the `tailscale0` interface by default.
+
+## Checks
+
+Each module has a NixOS VM smoke test under `test/<module>/`. Run them on an
+x86_64 Linux machine with KVM:
+
+```sh
+nix build '.#checks.x86_64-linux.smoke-observability' --print-build-logs
+nix build '.#checks.x86_64-linux.smoke-afilmory' --print-build-logs
+```
