@@ -2,5 +2,6 @@
 {
   imports = [
     ./observability
+    ./afilmory
   ];
 }

@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "nix-pnpm": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792836990,
+        "narHash": "sha256-x+95TEMtSLUn5D1UXmy0XvMcFORGmjwLihhfj7L+baE=",
+        "owner": "pr0d1r2",
+        "repo": "nix-pnpm",
+        "rev": "0957415b8a72b462bd03c6e1a0958776be4bf708",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pr0d1r2",
+        "repo": "nix-pnpm",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1793876309,
@@ -16,6 +32,7 @@
     },
     "root": {
       "inputs": {
+        "nix-pnpm": "nix-pnpm",
         "nixpkgs": "nixpkgs"
       }
     }
