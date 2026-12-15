@@ -1,4 +1,5 @@
 import base64
+import json
 import struct
 import time
 import uuid
@@ -10,6 +11,24 @@ machine.wait_for_unit("vector.service")
 machine.wait_for_unit("grafana.service")
 machine.wait_for_open_port(4318)
 machine.wait_until_succeeds("curl -fsS http://127.0.0.1:3000/api/health", timeout=120)
+
+GRAFANA = "http://127.0.0.1:3000"
+# Anonymous Admin is the module default, so the API needs no credentials here.
+EXPECTED_DATASOURCE_PLUGINS = {"prometheus", "jaeger", "victoriametrics-logs-datasource"}
+DATASOURCE_UIDS = ["vm", "vl", "vt"]
+
+installed = {
+    plugin["id"]
+    for plugin in json.loads(machine.succeed(f"curl -fsS '{GRAFANA}/api/plugins?type=datasource'"))
+}
+missing = EXPECTED_DATASOURCE_PLUGINS - installed
+assert not missing, f"Grafana is missing datasource plugins: {sorted(missing)}"
+
+for uid in DATASOURCE_UIDS:
+    machine.wait_until_succeeds(
+        f"curl -fsS {GRAFANA}/api/datasources/uid/{uid}/health | jq -e '.status == \"OK\"'",
+        timeout=120,
+    )
 
 # The Vector OTLP HTTP source expects protobuf; encode only the fields used here.
 def varint(value):
@@ -55,6 +74,19 @@ machine.wait_until_succeeds(
 )
 machine.wait_until_succeeds(
     "curl -fsSG http://127.0.0.1:10428/select/jaeger/api/traces "
+    "--data-urlencode 'service=selfhost-smoke' "
+    f'''| jq -e '.data[] | select(.traceID == "{trace_id}") '''
+    f'''| .spans[] | select(.operationName == "{span_name}")' ''', timeout=120
+)
+
+# Query through Grafana's datasource proxy, the same path the Explore UI uses.
+machine.wait_until_succeeds(
+    f"curl -fsSG {GRAFANA}/api/datasources/proxy/uid/vm/api/v1/query "
+    f"--data-urlencode 'query={metric_name}' "
+    '''| jq -e '.status == "success" and any(.data.result[]; .value[1] == "42.5")' ''', timeout=120
+)
+machine.wait_until_succeeds(
+    f"curl -fsSG {GRAFANA}/api/datasources/proxy/uid/vt/api/traces "
     "--data-urlencode 'service=selfhost-smoke' "
     f'''| jq -e '.data[] | select(.traceID == "{trace_id}") '''
     f'''| .spans[] | select(.operationName == "{span_name}")' ''', timeout=120
