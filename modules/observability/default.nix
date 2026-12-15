@@ -273,7 +273,11 @@ in
     # --- Dashboards: Grafana -----------------------------------------------
     services.grafana = {
       enable = true;
-      declarativePlugins = [ pkgs.grafanaPlugins.victoriametrics-logs-datasource ];
+      declarativePlugins = [
+        pkgs.grafanaPlugins.victoriametrics-logs-datasource
+        pkgs.grafanaPlugins.prometheus
+        pkgs.grafanaPlugins.jaeger
+      ];
       settings = {
         server = {
           http_addr = cfg.grafana.listenAddress;
