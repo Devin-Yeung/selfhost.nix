@@ -134,6 +134,40 @@ in
       };
     };
 
+    scrapeTargets = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            jobName = lib.mkOption {
+              type = lib.types.str;
+              example = "refract";
+              description = "Prometheus job name. Must be unique and not `node` or `victoriametrics`.";
+            };
+            targets = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              example = [ "hostname:9090" ];
+              description = "host:port targets to scrape (static_configs).";
+            };
+            metricsPath = lib.mkOption {
+              type = lib.types.str;
+              default = "/metrics";
+              description = "HTTP path that exposes the metrics.";
+            };
+            labels = lib.mkOption {
+              type = lib.types.attrsOf lib.types.str;
+              default = { };
+              example = {
+                host = "hostname";
+              };
+              description = "Extra labels attached to every series from these targets.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = "Extra scrape jobs that VictoriaMetrics pulls from (e.g. remote exporters reachable over the tailnet).";
+    };
+
     grafana = {
       port = lib.mkOption {
         type = lib.types.port;
@@ -192,9 +226,37 @@ in
               job_name = "victoriametrics";
               static_configs = [ { targets = [ "${loopback}:${toString internalPorts.victoriaMetrics}" ]; } ];
             }
-          ];
+          ]
+          ++ map (t: {
+            job_name = t.jobName;
+            metrics_path = t.metricsPath;
+            static_configs = [
+              {
+                targets = t.targets;
+                labels = t.labels;
+              }
+            ];
+          }) cfg.scrapeTargets;
       };
     };
+
+    assertions = [
+      {
+        assertion =
+          let
+            names = map (t: t.jobName) cfg.scrapeTargets;
+          in
+          lib.length names == lib.length (lib.unique names)
+          && !(lib.any (
+            n:
+            lib.elem n [
+              "node"
+              "victoriametrics"
+            ]
+          ) names);
+        message = "services.observability.scrapeTargets: jobName must be unique and must not be `node` or `victoriametrics`.";
+      }
+    ];
 
     # --- Traces: VictoriaTraces -------------------------------------------
     services.victoriatraces = {
