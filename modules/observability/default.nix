@@ -37,11 +37,6 @@ let
     traces = "vt";
   };
 
-  # Grafana reads its secret key through `$__file{...}`, which must be a plain
-  # path readable by the grafana user.
-  grafanaUser = "grafana";
-  grafanaGroup = "grafana";
-
   # Open TCP `ports` on each of `interfaces`, e.g. openTcpPorts [ "tailscale0" ] [ 3000 ].
   openTcpPorts =
     interfaces: ports:
@@ -194,15 +189,33 @@ in
         description = ''
           Allow anonymous access with the Admin role, so there is no login.
           Only safe on a trusted network (LAN or tailnet). Set to false to
-          require a login.
+          require a login (in which case `adminPasswordFile` must also be set).
+        '';
+      };
+      adminUser = lib.mkOption {
+        type = lib.types.str;
+        default = "admin";
+        description = "Grafana initial admin username.";
+      };
+      adminPasswordFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        example = "/run/secrets/grafana-admin-password";
+        description = ''
+          Path to a file containing the Grafana initial admin password
+          (`security.admin_password`). Must be readable by the `grafana` user
+          (for example, provisioned via sops-nix with `owner = "grafana"`).
+          Required when `anonymousAdmin` is false.
         '';
       };
       secretKeyFile = lib.mkOption {
         type = lib.types.path;
-        default = "/var/lib/self-host-observability/grafana-secret-key";
+        example = "/run/secrets/grafana-secret-key";
         description = ''
-          Grafana secret key file. It is generated on first start if missing,
-          and then owned by the grafana user with mode 0400.
+          Path to a file containing the Grafana secret key (`security.secret_key`).
+          Must be readable by the `grafana` user (for example, provisioned via
+          sops-nix with `owner = "grafana"`). Keep this key stable across
+          restarts and rebuilds.
         '';
       };
     };
@@ -255,6 +268,10 @@ in
             ]
           ) names);
         message = "services.observability.scrapeTargets: jobName must be unique and must not be `node` or `victoriametrics`.";
+      }
+      {
+        assertion = cfg.grafana.anonymousAdmin || cfg.grafana.adminPasswordFile != null;
+        message = "services.observability.grafana.adminPasswordFile must be set when anonymousAdmin is false.";
       }
     ];
 
@@ -349,7 +366,13 @@ in
           enabled = cfg.grafana.anonymousAdmin;
           org_role = "Admin";
         };
-        security.secret_key = "$__file{${toString cfg.grafana.secretKeyFile}}";
+        security = {
+          secret_key = "$__file{${toString cfg.grafana.secretKeyFile}}";
+          admin_user = cfg.grafana.adminUser;
+        }
+        // lib.optionalAttrs (cfg.grafana.adminPasswordFile != null) {
+          admin_password = "$__file{${toString cfg.grafana.adminPasswordFile}}";
+        };
         analytics.reporting_enabled = false;
       };
       provision = {
@@ -403,37 +426,6 @@ in
           ];
         };
       };
-    };
-
-    # Generate the Grafana secret key on first boot. It runs before Grafana
-    # so that `$__file{...}` always finds a readable file.
-    systemd.services.self-host-observability-grafana-secret = {
-      description = "Create the Grafana secret key if it is missing";
-      before = [ "grafana.service" ];
-      requiredBy = [ "grafana.service" ];
-      path = [
-        pkgs.coreutils
-        pkgs.util-linux
-      ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        UMask = "0077";
-      };
-      script = ''
-        keyFile=${lib.escapeShellArg (toString cfg.grafana.secretKeyFile)}
-        keyDir="$(dirname "$keyFile")"
-        install -d -m 0750 "$keyDir"
-        # Grafana must be able to enter the directory, not only read the file.
-        # The directory keeps root as owner and grants the grafana group traverse (0750).
-        chgrp ${grafanaGroup} "$keyDir"
-        if [ ! -s "$keyFile" ]; then
-          head -c 32 /dev/urandom | base64 -w0 > "$keyFile"
-        fi
-        # Re-applied on every start, so an existing key also gets fixed.
-        chown ${grafanaUser}:${grafanaGroup} "$keyFile"
-        chmod 0400 "$keyFile"
-      '';
     };
 
     # --- Firewall ----------------------------------------------------------

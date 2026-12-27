@@ -53,12 +53,17 @@ Set `services.afilmory.port` to change the port.
 
 ## Example: observability
 
-Enable the stack (Grafana, VictoriaMetrics, VictoriaLogs, VictoriaTraces) in `configuration.nix`:
-
 ```nix
 {
   services.observability = {
     enable = true;
+    grafana = {
+      secretKeyFile = "/run/secrets/grafana-secret-key";
+      # To require login instead of anonymous admin access:
+      # anonymousAdmin = false;
+      # adminUser = "admin";
+      # adminPasswordFile = "/run/secrets/grafana-admin-password";
+    };
     dashboards = ./dashboards; # optional: a directory of Grafana dashboard JSON files
   };
 }
